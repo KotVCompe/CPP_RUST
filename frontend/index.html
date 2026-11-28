@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C++ vs Rust Benchmark & System Architecture</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --card-inner: #1f2937;
+      --border: #374151;
+      --cpp-color: #3b82f6;
+      --rust-color: #f97316;
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --text-bright: #ffffff;
+      --accent: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1300px; margin: 0 auto; }
+    
+    /* Header & Navigation */
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { font-size: 2.3rem; color: var(--text-bright); margin-bottom: 6px; letter-spacing: -0.5px; }
+    header p { color: var(--text-muted); font-size: 1.05rem; }
+
+    .nav-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: #2563eb;
+      color: white;
+      border-color: #3b82f6;
+      box-shadow: 0 0 15px rgba(37, 99, 235, 0.4);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Control Panel */
+    .control-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-end;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .field input {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 14px;
+      color: var(--text-bright);
+      font-size: 1rem;
+      outline: none;
+      width: 160px;
+      transition: border-color 0.2s;
+    }
+    .field input:focus { border-color: var(--cpp-color); }
+    .btn-group { display: flex; gap: 12px; margin-left: auto; }
+    button.action-btn {
+      cursor: pointer;
+      font-weight: 600;
+      padding: 10px 22px;
+      border-radius: 8px;
+      border: none;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+    .btn-cpp { background: var(--cpp-color); color: #fff; }
+    .btn-cpp:hover { background: #2563eb; transform: translateY(-1px); }
+    .btn-rust { background: var(--rust-color); color: #fff; }
+    .btn-rust:hover { background: #ea580c; transform: translateY(-1px); }
+    .btn-both { background: #8b5cf6; color: #fff; font-weight: 700; }
+    .btn-both:hover { background: #7c3aed; transform: translateY(-1px); }
+
+    /* Grid layout */
+    .grid-duo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 22px;
+      position: relative;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+    .card.cpp { border-top: 5px solid var(--cpp-color); }
+    .card.rust { border-top: 5px solid var(--rust-color); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card-header h2 { font-size: 1.4rem; color: var(--text-bright); }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+    .badge-cpp { background: rgba(59, 130, 246, 0.15); color: var(--cpp-color); border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-rust { background: rgba(249, 115, 22, 0.15); color: var(--rust-color); border: 1px solid rgba(249, 115, 22, 0.3); }
+    
+    .stat-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #21262d; }
+    .stat-label { color: var(--text-muted); font-size: 0.95rem; }
+    .stat-val { font-weight: 700; color: var(--text-bright); font-family: monospace; font-size: 1.15rem; }
+
+    /* Canvas visualizer */
+    .canvas-container {
+      width: 100%;
+      height: 250px;
+      background: #06090e;
+      border-radius: 8px;
+      margin-top: 14px;
+      position: relative;
+      border: 1px solid #1f2937;
+    }
+    canvas { width: 100%; height: 100%; }
+
+    .status-bar {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot-red { background: #ef4444; }
+
+    /* Architecture Section */
+    .arch-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .arch-card h2 { color: var(--text-bright); font-size: 1.6rem; margin-bottom: 16px; }
+    .arch-card h3 { color: var(--text-bright); font-size: 1.2rem; margin: 20px 0 10px 0; }
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin: 20px 0;
+    }
+    .arch-box {
+      background: var(--card-inner);
+      border-radius: 10px;
+      padding: 20px;
+      border-left: 4px solid var(--border);
+    }
+    .arch-box.cpp { border-left-color: var(--cpp-color); }
+    .arch-box.rust { border-left-color: var(--rust-color); }
+    .arch-box h4 { font-size: 1.1rem; color: var(--text-bright); margin-bottom: 8px; }
+    .arch-box ul { padding-left: 20px; color: var(--text); font-size: 0.95rem; }
+    .arch-box li { margin-bottom: 6px; }
+
+    /* Architecture Flow Diagram */
+    .flow-diagram {
+      background: #06090e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin: 20px 0;
+      font-family: monospace;
+      color: #93c5fd;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.4;
+    }
+
+    /* Comparison Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      background: var(--card-inner);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #111827; color: var(--text-bright); font-size: 0.9rem; text-transform: uppercase; }
+    td { font-size: 0.95rem; }
+    tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>C++ vs Rust: Архитектура & Бенчмарк</h1>
+      <p>Сравнительный анализ системного ПО: многопоточный параллелизм, модель памяти и сетевой стек</p>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('benchmark')">⚡ Интерактивный Бенчмарк</button>
+      <button class="tab-btn" onclick="switchTab('architecture')">🏛️ Системная Архитектура</button>
+      <button class="tab-btn" onclick="switchTab('manifesto')">📜 Манифест: Почему Rust — будущее</button>
+    </div>
+
+    <!-- TAB 1: BENCHMARK -->
+    <div id="tab-benchmark" class="tab-content active">
+      <div class="control-panel">
+        <div class="field">
+          <label>Количество точек</label>
+          <input type="number" id="inputPoints" value="400000" min="10000" max="5000000" step="50000">
+        </div>
+        <div class="field">
+          <label>Кластеры (K)</label>
+          <input type="number" id="inputClusters" value="6" min="2" max="32">
+        </div>
+        <div class="field">
+          <label>Итерации</label>
+          <input type="number" id="inputIters" value="15" min="1" max="100">
+        </div>
+        <div class="field">
+          <label>Потоки CPU</label>
+          <input type="number" id="inputThreads" value="0" title="0 = Автоматически все ядра">
+        </div>
+
+        <div class="btn-group">
+          <button class="action-btn btn-cpp" onclick="runBenchmark('cpp')">Запустить C++</button>
+          <button class="action-btn btn-rust" onclick="runBenchmark('rust')">Запустить Rust</button>
+          <button class="action-btn btn-both" onclick="runBoth()">Сравнительное тестирование</button>
+        </div>
+      </div>
+
+      <div class="grid-duo">
+        <!-- C++ Card -->
+        <div class="card cpp">
+          <div class="card-header">
+            <h2>C++20 Compute Engine</h2>
+            <span class="badge badge-cpp">std::thread + MinGW64</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Время K-Means:</span>
+            <span class="stat-val" id="cpp-time">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Общее время (вкл. данные):</span>
+            <span class="stat-val" id="cpp-total">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Производительность (ops/sec):</span>
+            <span class="stat-val" id="cpp-ops">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Использовано ядер / потоков:</span>
+            <span class="stat-val" id="cpp-threads">-</span>
+          </div>
+          <div class="canvas-container">
+            <canvas id="canvas-cpp"></canvas>
+          </div>
+          <div class="status-bar" id="cpp-status">
+            <span class="dot dot-red"></span> Сервер C++: порт 8081
+          </div>
+        </div>
+
+        <!-- Rust Card -->
+        <div class="card rust">
+          <div class="card-header">
+            <h2>Rust 2021 Compute Engine</h2>
+            <span class="badge badge-rust">Rayon + Fearless Concurrency</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Время K-Means:</span>
+            <span class="stat-val" id="rust-time">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Общее время (вкл. данные):</span>
+            <span class="stat-val" id="rust-total">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Производительность (ops/sec):</span>
+            <span class="stat-val" id="rust-ops">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Использовано ядер / потоков:</span>
+            <span class="stat-val" id="rust-threads">-</span>
+          </div>
+          <div class="canvas-container">
+            <canvas id="canvas-rust"></canvas>
+          </div>
+          <div class="status-bar" id="rust-status">
+            <span class="dot dot-red"></span> Сервер Rust: порт 8082
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ARCHITECTURE -->
+    <div id="tab-architecture" class="tab-content">
+      <div class="arch-card">
+        <h2>Архитектура многопоточных вычислительных ядер</h2>
+        <p>Оба приложения решают идентичную по вычислительной сложности задачу (N-мерная кластеризация K-Means миллионов точек), но используют диаметрально противоположные парадигмы системного программирования.</p>
+
+        <div class="flow-diagram">
++----------------------------------------------------------------------------------------------------+
+|                                    КЛИЕНТСКИЙ WEB-ФРОНТЕНД                                         |
+|                       Параллельная диспетчеризация HTTP REST запросов                              |
++-------------------------------------------------+--------------------------------------------------+
+                                                  |
+                    +-----------------------------+-----------------------------+
+                    |                                                           |
+                    v                                                           v
++---------------------------------------+                   +----------------------------------------+
+|      C++20 ENGINE (:8081)             |                   |       RUST ENGINE (:8082)              |
++---------------------------------------+                   +----------------------------------------+
+| 1. WinSock2 Non-blocking Listener     |                   | 1. std::net::TcpListener (Thread Pool) |
+| 2. std::vector&lt;DataPoint&gt; (Heap)     |                   | 2. Vec&lt;Point&gt; со строгим владением    |
+| 3. Ручной расчет чанков N/threads     |                   | 3. Rayon Work-Stealing Parallelism     |
+| 4. N x std::thread на каждый шаг      |                   | 4. Data-race free par_iter_mut()       |
+| 5. Ручной thread.join()               |                   | 5. Параллельная редукция fold/reduce   |
+| 6. Ручная сборка JSON в ostringstream |                   | 6. Безопасная сериализация serde_json  |
+| 7. Потенциальный риск: Data Race / UB |                   | 7. Гарантия: Send + Sync на компиляции |
++---------------------------------------+                   +----------------------------------------+
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-box cpp">
+            <h4>Архитектура C++ (Imperative / Manual)</h4>
+            <ul>
+              <li><strong>Память:</strong> Ручное управление через вектор объектов в куче; сырые ссылки внутри лямбд.</li>
+              <li><strong>Многопоточность:</strong> Порождение нативных потоков ОС `std::thread` на каждой итерации. Накладные расходы на создание контекста ядра.</li>
+              <li><strong>Редукция центроидов:</strong> Ручной цикл суммирования `sum_x` и `sum_y`. Любая ошибка при синхронизации приводит к повреждению памяти.</li>
+              <li><strong>Сетевой стек:</strong> Прямые вызовы C API `ws2_32.lib`, необходимость ручного `WSACleanup()`.</li>
+            </ul>
+          </div>
+
+          <div class="arch-box rust">
+            <h4>Архитектура Rust (Zero-Cost Declarative)</h4>
+            <ul>
+              <li><strong>Память:</strong> Концепция владения (Ownership) гарантирует освобождение ресурсов ровно 1 раз без сборщика мусора.</li>
+              <li><strong>Многопоточность:</strong> `Rayon` использует эффективный алгоритм <em>Work-Stealing</em>: потоки крадут задачи из очередей других ядер, минимизируя задержки.</li>
+              <li><strong>Редукция центроидов:</strong> Параллельные функциональные свертки `par_iter().fold().reduce()`. Данные иммутабельны во время параллельного чтения.</li>
+              <li><strong>Сетевой стек:</strong> Идиоматичные обёртки сокетов `TcpStream` с автоматическим RAII-закрытием дескрипторов.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Детальная сравнительная матрица компонентов</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Слой архитектуры</th>
+              <th>Реализация на C++20</th>
+              <th>Реализация на Rust 2021</th>
+              <th>Преимущество подхода Rust</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Безопасность параллелизма</strong></td>
+              <td>Отсутствует на уровне языка (Data Races считаются UB)</td>
+              <td>Трейты `Send` и `Sync` проверяются компилятором</td>
+              <td>Исключение трудноуловимых багов гонок данных</td>
+            </tr>
+            <tr>
+              <td><strong>Планировщик задач</strong></td>
+              <td>Ручное деление диапазона `[start, end]` на потоки</td>
+              <td>Rayon Work-Stealing Pool адаптивно балансирует ядра</td>
+              <td>Более высокий throughput и стабильное время кадра</td>
+            </tr>
+            <tr>
+              <td><strong>Сериализация</strong></td>
+              <td>Ручная склейка строк через `ostringstream`</td>
+              <td>Строго типизированный `serde` с деривацией макросов</td>
+              <td>Нулевой риск невалидного JSON и переполнения буфера</td>
+            </tr>
+            <tr>
+              <td><strong>Сборка и зависимости</strong></td>
+              <td>Зависимость от заголовочных файлов MinGW и флагов компилятора</td>
+              <td>Единый манифест `Cargo.toml` с `crates.io`</td>
+              <td>Воспроизводимость сборки на любой платформе</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: MANIFESTO -->
+    <div id="tab-architecture-manifesto" class="tab-content">
+      <div class="arch-card">
+        <h2>Манифест: Почему за Rust — будущее, а C++ остаётся пережитком прошлого?</h2>
+        
+        <div class="arch-grid">
+          <div class="arch-box rust">
+            <h4>1. Решение проблемы 70% уязвимостей</h4>
+            <p>Исследования Microsoft Security Response Center и Google Chromium доказали: около 70% всех критических дыр в безопасности (CVE) за последние 20 лет — это ошибки управления памятью в C и C++ (Use-after-free, Buffer Overflow, Dangling Pointers). Rust устраняет весь этот класс уязвимостей архитектурно.</p>
+          </div>
+          <div class="arch-box rust">
+            <h4>2. Бесстрашный параллелизм (Fearless Concurrency)</h4>
+            <p>Современные процессоры растут не по частоте, а по числу ядер. В C++ писать параллельный код страшно: неверный порядок блокировок ломает систему. В Rust компилятор просто откажется собирать программу, если существует хотя бы теоретическая возможность гонки за изменяемое состояние.</p>
+          </div>
+          <div class="arch-box rust">
+            <h4>3. Груз 45-летней обратной совместимости C++</h4>
+            <p>C++ физически не может исправить свои фундаментальные проблемы (опасные неявные касты, сырые указатели, неинициализированные переменные), потому что это сломает терабайты кода, написанного в 1990-х. Язык становится всё более монструозным и перегруженным с каждым новым стандартом ISO.</p>
+          </div>
+          <div class="arch-box rust">
+            <h4>4. Индустриальный и государственный консенсус</h4>
+            <p>Агентства кибербезопасности CISA, NSA и Белый дом официально рекомендовали индустрии прекратить использовать языки без безопасности памяти. Ядро Linux официально включило Rust как второй язык ядра, а Microsoft переписывает компоненты Windows Core на Rust.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CPP_PORT = 8081;
+    const RUST_PORT = 8082;
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      if (tabId === 'benchmark') {
+        document.querySelectorAll('.tab-btn')[0].classList.add('active');
+        document.getElementById('tab-benchmark').classList.add('active');
+      } else if (tabId === 'architecture') {
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
+        document.getElementById('tab-architecture').classList.add('active');
+      } else {
+        document.querySelectorAll('.tab-btn')[2].classList.add('active');
+        document.getElementById('tab-architecture-manifesto').classList.add('active');
+      }
+    }
+
+    async function checkHealth() {
+      // Check C++
+      try {
+        const res = await fetch(`http://localhost:${CPP_PORT}/api/status`, { signal: AbortSignal.timeout(1000) });
+        if (res.ok) {
+          document.getElementById('cpp-status').innerHTML = '<span class="dot dot-green"></span> Сервер C++: Онлайн (8081)';
+        }
+      } catch (e) {
+        document.getElementById('cpp-status').innerHTML = '<span class="dot dot-red"></span> Сервер C++: Оффлайн (запустите cpp_server.exe)';
+      }
+
+      // Check Rust
+      try {
+        const res = await fetch(`http://localhost:${RUST_PORT}/api/status`, { signal: AbortSignal.timeout(1000) });
+        if (res.ok) {
+          document.getElementById('rust-status').innerHTML = '<span class="dot dot-green"></span> Сервер Rust: Онлайн (8082)';
+        }
+      } catch (e) {
+        document.getElementById('rust-status').innerHTML = '<span class="dot dot-red"></span> Сервер Rust: Оффлайн (запустите rust_cluster_engine.exe)';
+      }
+    }
+
+    function drawCentroids(canvasId, centroids, color) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 35) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 35) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      // Draw cluster centers with radar pulse
+      centroids.forEach((c, idx) => {
+        const px = (c.x / 1000.0) * canvas.width;
+        const py = (c.y / 1000.0) * canvas.height;
+
+        ctx.beginPath();
+        ctx.arc(px, py, 16, 0, 2 * Math.PI);
+        ctx.fillStyle = color === 'cpp' ? 'rgba(59, 130, 246, 0.25)' : 'rgba(249, 115, 22, 0.25)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, 2 * Math.PI);
+        ctx.fillStyle = color === 'cpp' ? '#60a5fa' : '#fb923c';
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(`C${idx+1}`, px + 9, py - 9);
+      });
+    }
+
+    async function runBenchmark(engine) {
+      const points = document.getElementById('inputPoints').value;
+      const clusters = document.getElementById('inputClusters').value;
+      const iters = document.getElementById('inputIters').value;
+      const threads = document.getElementById('inputThreads').value;
+
+      const port = engine === 'cpp' ? CPP_PORT : RUST_PORT;
+      const url = `http://localhost:${port}/api/run?points=${points}&clusters=${clusters}&iters=${iters}&threads=${threads}`;
+
+      const timeEl = document.getElementById(`${engine}-time`);
+      const totalEl = document.getElementById(`${engine}-total`);
+      const opsEl = document.getElementById(`${engine}-ops`);
+      const threadsEl = document.getElementById(`${engine}-threads`);
+
+      timeEl.textContent = 'Вычисление...';
+      totalEl.textContent = '...';
+      opsEl.textContent = '...';
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        timeEl.textContent = `${data.k_means_time_ms.toFixed(2)} ms`;
+        totalEl.textContent = `${data.total_time_ms.toFixed(2)} ms`;
+        opsEl.textContent = `${Math.round(data.throughput_ops_sec).toLocaleString()} op/s`;
+        threadsEl.textContent = data.threads_used;
+
+        drawCentroids(`canvas-${engine}`, data.centroids, engine);
+      } catch (err) {
+        timeEl.textContent = 'Ошибка сети';
+        alert(`Не удалось связаться с сервером ${engine.toUpperCase()} на порту ${port}. Запустите run_all.bat`);
+      }
+    }
+
+    async function runBoth() {
+      await Promise.all([runBenchmark('cpp'), runBenchmark('rust')]);
+    }
+
+    setInterval(checkHealth, 3000);
+    checkHealth();
+  </script>
+</body>
+</html>

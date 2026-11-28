@@ -1,0 +1,47 @@
+# ==============================================================================
+# C++ vs Rust Dual Benchmark Suite - .gitignore
+# ==============================================================================
+
+# Compiled binaries and executables
+*.exe
+*.out
+*.app
+*.dll
+*.so
+*.dylib
+*.bin
+
+# Object files & archives
+*.o
+*.obj
+*.a
+*.lib
+
+# C++ Build outputs
+cpp_app/cpp_server.exe
+cpp_app/*.exe
+cpp_app/*.o
+cpp_app/*.obj
+
+# Rust / Cargo Build outputs
+rust_app/target/
+rust_app/**/target/
+rust_app/Cargo.lock
+
+# Test & verification scratch scripts
+test_api.ps1
+verify_ports.ps1
+
+# IDE and Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs and runtime dumps
+*.log
+*.dmp
+*.stackdump
